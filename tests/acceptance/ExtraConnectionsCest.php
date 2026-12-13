@@ -34,6 +34,7 @@ class ExtraConnectionsCest
     public function dummyExtraConnectionReceivesRequests(AcceptanceTester $I): void
     {
         $connection = $I->takeConnection('dummy');
+        $I->assertNotSame($I->takeConnection('default'), $connection, 'dummy must be a distinct connection');
         $requestBuilder = A::getRequest()->andUrl(Is::equalTo('/extra-connection/dummy'));
 
         $connection->expectARequestToRemoteServiceWithAResponse(
@@ -52,6 +53,7 @@ class ExtraConnectionsCest
     public function secureExtraConnectionReceivesRequests(AcceptanceTester $I): void
     {
         $connection = $I->takeConnection('secure');
+        $I->assertNotSame($I->takeConnection('default'), $connection, 'secure must be a distinct connection');
         $connection->haveACleanSetupInRemoteService();
         $requestBuilder = A::getRequest()->andUrl(Is::equalTo('/extra-connection/secure'));
 

@@ -21,6 +21,7 @@ extensions:
               -
                 listen: 127.0.0.1:18081
                 debug: true
+                wait_until_ready: true
                 suites: [acceptance]
                 certificate: tests/_data/certificate-cert.pem
                 certificate_key:  tests/_data/certificate-key.key
