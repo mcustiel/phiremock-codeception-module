@@ -149,6 +149,12 @@ class Phiremock extends CodeceptionModule
         $this->phiremock->resetRequestsCounter();
     }
 
+    /** @throws ClientExceptionInterface */
+    public function clearRequestsInRemoteService(): void
+    {
+        $this->phiremock->clearRequests();
+    }
+
     /**
      * @throws ClientExceptionInterface
      * @throws Exception
