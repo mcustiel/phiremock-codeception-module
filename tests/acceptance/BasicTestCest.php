@@ -131,10 +131,12 @@ class BasicTestCest
     public function testMultipleAnnotationsAreLoaded(AcceptanceTester $I)
     {
         $requestBuilder = A::getRequest()->andUrl(Is::matching('/\\/expectation\\/\\d+/'));
-        $this->guzzle->get('/expectation/1');
-        $this->guzzle->get('/expectation/2');
+        $firstResponse = (string) $this->guzzle->get('/expectation/1')->getBody();
+        $secondResponse = (string) $this->guzzle->get('/expectation/2')->getBody();
         $requests = $I->grabRequestsMadeToRemoteService($requestBuilder);
         $I->assertCount(2, $requests);
+        $I->assertEquals('response', $firstResponse);
+        $I->assertEquals(['id' => 'id'], json_decode($secondResponse, true));
     }
 
     /**
