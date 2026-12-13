@@ -17,6 +17,7 @@ extensions:
             listen: 0.0.0.0:18080
             wait_until_ready: true
             debug: true
+            suites: [acceptance]
             extra_instances:
               -
                 listen: 127.0.0.1:18081
