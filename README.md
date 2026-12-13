@@ -185,7 +185,7 @@ $I->haveACleanSetupInRemoteService();
 
 ### dontExpectRequestsInRemoteService
 
-Clears all configured expectations and resets the request counter. Stored request history is not cleared; use the Phiremock Client `clearRequests()` method when you need that.
+Clears all configured expectations and stored request history, resetting the request counter. Scenario states are preserved. To clear requests without removing expectations, use `clearRequestsInRemoteService()`.
 
 ```php
 <?php
