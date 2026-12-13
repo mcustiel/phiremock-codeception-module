@@ -121,6 +121,12 @@ class Phiremock extends CodeceptionModule
     }
 
     /** @throws ClientExceptionInterface */
+    public function listExpectationsFromRemoteService(): array
+    {
+        return $this->phiremock->listExpectations();
+    }
+
+    /** @throws ClientExceptionInterface */
     public function haveACleanSetupInRemoteService(): void
     {
         $this->phiremock->reset();
