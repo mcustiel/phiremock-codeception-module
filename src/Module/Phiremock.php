@@ -83,11 +83,16 @@ class Phiremock extends CodeceptionModule
         $this->extraConfigsBeforeSuite($settings);
     }
 
-    /** @throws ClientExceptionInterface */
+    /**
+     * @throws ClientExceptionInterface
+     * @throws ParseException
+     */
     public function _before(TestInterface $test)
     {
         $this->resetBeforeTestsIfConfigured();
-        $this->loadExpectations($test);
+        if (!$this->isExtraConfig) {
+            $this->loadExpectations($test);
+        }
         parent::_before($test);
         $this->extraConfigsBefore($test);
     }
@@ -213,20 +218,19 @@ class Phiremock extends CodeceptionModule
         }
     }
 
-    /** @throws ClientExceptionInterface */
+    /**
+     * @throws ClientExceptionInterface
+     * @throws ParseException
+     */
     private function loadExpectations(TestInterface $test): void
     {
-        try {
-            $expectations = $this->expectationsParser->getExpectations($test);
-            if (!empty($expectations)) {
-                foreach ($expectations as $expectation) {
-                    $this->phiremock->createExpectationFromJson(
-                        file_get_contents($expectation)
-                    );
-                }
+        $expectations = $this->expectationsParser->getExpectations($test);
+        if (!empty($expectations)) {
+            foreach ($expectations as $expectation) {
+                $this->phiremock->createExpectationFromJson(
+                    file_get_contents($expectation)
+                );
             }
-        } catch (ParseException $exception) {
-            $this->debug('Error parsing expectation annotations: ' . $exception->getMessage());
         }
     }
 
