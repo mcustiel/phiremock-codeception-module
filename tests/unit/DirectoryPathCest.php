@@ -62,6 +62,30 @@ class DirectoryPathCest
         }
     }
 
+    public function testWindowsFullPathWithForwardSlashes(UnitTester $I): void
+    {
+        try {
+            DirectoryPath::createAbsoluteOrRelativeToCodeceptionDir('C:/PotatoPhiremock');
+        } catch (ConfigurationException $e) {
+            $I->assertSame(
+                'Could not find the configured expectations path: C:/PotatoPhiremock',
+                $e->getMessage()
+            );
+        }
+    }
+
+    public function testWindowsUncPath(UnitTester $I): void
+    {
+        try {
+            DirectoryPath::createAbsoluteOrRelativeToCodeceptionDir('\\\\PotatoPhiremock\\share');
+        } catch (ConfigurationException $e) {
+            $I->assertSame(
+                'Could not find the configured expectations path: \\\\PotatoPhiremock\\share',
+                $e->getMessage()
+            );
+        }
+    }
+
     private function uniqueSuffix(): string
     {
         return bin2hex(random_bytes(8));
