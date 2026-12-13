@@ -1,5 +1,6 @@
-module:
-  Phiremock:
-    host: 127.0.0.1
-    port: 18080
-    resetBeforeEachTest: true
+modules:
+  enabled:
+    - Phiremock:
+        host: 127.0.0.1
+        port: 18080
+        reset_before_each_test: true
