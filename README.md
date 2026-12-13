@@ -315,7 +315,7 @@ These annotation formats are accepted:
 @expectation("get_client_timeout")
 ```
 
-File names may contain letters, digits, underscores, hyphens, dots and subdirectory separators. A missing or unparseable expectation file fails the test instead of being silently ignored.
+File name stems may contain letters, digits, underscores and `/` subdirectory separators; the `.json` extension is optional in annotations. Missing files or unparseable annotations are reported in Codeception debug output and cause annotation loading to be skipped without failing the test.
 
 ## Error handling
 
