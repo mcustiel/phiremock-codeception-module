@@ -1,9 +1,11 @@
 name: CI
 on:
-  - push
+  push:
+    branches: [ master ]
+  pull_request:
 
 jobs:
-  acceptance_tests:
+  tests:
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -20,9 +22,9 @@ jobs:
       - name: Validate composer.json
         run: composer validate
       - name: Install dependencies
-        run: composer install --prefer-dist --no-progress --no-interaction --no-suggest
-      - name: PHPUnit
-        run: php vendor/bin/phpunit
+        run: composer install --prefer-dist --no-progress --no-interaction
+      - name: Generate test certificate
+        run: ./tests/generate-certificate.sh
       - name: Codeception
         run: php vendor/bin/codecept run
 
