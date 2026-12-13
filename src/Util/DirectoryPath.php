@@ -69,7 +69,7 @@ class DirectoryPath
 
         // Codeception's helper only recognizes paths absolute for the current host.
         // Recognize Windows drive and UNC paths regardless of the host running the tests.
-        return preg_match('~^(?:[a-z]:[\\\\/]|[\\\\/]{2})~i', $path) === 1;
+        return preg_match('~^(?:/|[a-z]:[\\\\/]|[\\\\/]{2})~i', $path) === 1;
     }
 
     /** @throws ConfigurationException */
