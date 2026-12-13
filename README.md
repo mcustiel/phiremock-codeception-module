@@ -1,19 +1,31 @@
 # Phiremock Codeception Module
 
-Phiremock Codeception Module connects [Codeception](https://codeception.com/) tests to a [Phiremock Server](https://github.com/mcustiel/phiremock-server). It exposes Phiremock Client operations through the Codeception actor, so tests can configure expectations, reset state and verify received requests without speaking HTTP directly.
+Phiremock Codeception Module connects [Codeception](https://codeception.com/) tests to a [Phiremock Server](https://github.com/mcustiel/phiremock-server). Tests configure expectations, reset server state and verify received requests through the Codeception actor instead of calling the Phiremock REST API directly.
 
-[![Packagist Version](https://img.shields.io/packagist/v/mcustiel/phiremock-codeception-module)](https://packagist.org/packages/mcustiel/phiremock-codeception-module)
-[![CI](https://github.com/mcustiel/phiremock-codeception-module/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/mcustiel/phiremock-codeception-module/actions/workflows/ci.yml)
+Phiremock Codeception Module gives you:
+
+* Phiremock Client operations exposed through the Codeception actor.
+* Expectations created with the Phiremock Client DSL or loaded from annotation JSON files.
+* Automatic server resets before each test when `reset_before_each_test` is enabled.
+* Request-count verification and access to the requests received by Phiremock Server.
+* Listing of configured expectations and scenario state control.
+* HTTP and HTTPS connections, including multiple named connections.
+* Custom PSR-18 clients supplied through a factory.
+
+[![Version](https://img.shields.io/packagist/v/mcustiel/phiremock-codeception-module)](https://packagist.org/packages/mcustiel/phiremock-codeception-module)
+[![CI](https://github.com/mcustiel/phiremock-codeception-module/actions/workflows/ci.yml/badge.svg)](https://github.com/mcustiel/phiremock-codeception-module/actions/workflows/ci.yml)
 [![Packagist Downloads](https://img.shields.io/packagist/dm/mcustiel/phiremock-codeception-module)](https://packagist.org/packages/mcustiel/phiremock-codeception-module)
 
 ## Requirements
 
-- PHP 8.3 or newer.
+- PHP 8.3 or newer for the current 4.x development line. The published 3.x release line supports PHP 8.2 or newer.
 - Codeception 5.
 - Composer.
+- `ext-json` (required by Phiremock Client).
+- A running Phiremock Server 3.x instance. The module does not start Phiremock Server; use Phiremock Codeception Extension 5.x or start the server yourself.
 - A [PSR-18](https://www.php-fig.org/psr/psr-18/)-compatible HTTP client. Guzzle HTTP Client 8 is used by default and is optional when a custom client is supplied through the factory.
 
-The current development branch targets Phiremock Client 3.x, Phiremock Server 3.x and Phiremock Codeception Extension 5.x. Use the module release line that matches the major version of Phiremock Server.
+The module 4.x development line targets Phiremock Client 3.x, Phiremock Server 3.x and Phiremock Codeception Extension 5.x. The module 3.x release line targets Phiremock Server 2.x; use the release line that matches the major version of Phiremock Server.
 
 ## Installation
 
@@ -37,6 +49,14 @@ Add the module and its default HTTP client as development dependencies:
     }
 ```
 
+Phiremock Codeception Module connects to Phiremock Server but does not start it. To start the server automatically for each suite, install and enable [Phiremock Codeception Extension](https://github.com/mcustiel/phiremock-codeception-extension):
+
+```bash
+composer require --dev mcustiel/phiremock-codeception-extension:^5.0 mcustiel/phiremock-server:^3.0
+```
+
+Then configure the extension as described in its documentation.
+
 ## Configuration
 
 Enable the module in the suite configuration:
@@ -54,45 +74,61 @@ modules:
             extra_connections: [] # Defaults to an empty list
 ```
 
+The module accepts the following options:
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `host` | `localhost` | Host where Phiremock Server is listening. |
+| `port` | `8086` | Port where Phiremock Server is listening. |
+| `reset_before_each_test` | `false` | Resets Phiremock Server before each test. |
+| `expectations_path` | Codeception data directory followed by `/phiremock-expectations` | Directory containing the expectation JSON files used by annotations. |
+| `client_factory` | `default` | Factory class extending `Mcustiel\Phiremock\Client\Factory`. |
+| `secure` | `false` | Connects to Phiremock Server through HTTPS. |
+| `extra_connections` | `[]` | Additional named Phiremock Server connections. |
+
+The legacy `expectationsPath` and `resetBeforeEachTest` options are still accepted, but they are deprecated and emit a message through Codeception's debug output. Use `expectations_path` and `reset_before_each_test` in new configuration.
+
 ### host
 
-Specifies the host where Phiremock Server is listening.
+Specifies the host where Phiremock Server is listening. Hostnames, IPv4 addresses and IPv6 addresses are accepted.
 
 **Default:** `localhost`
 
 ### port
 
-Specifies the port where Phiremock Server is listening.
+Specifies the port where Phiremock Server is listening. It must be between `1` and `65535`.
 
 **Default:** `8086`
 
 ### reset_before_each_test
 
-When `true`, the module resets Phiremock Server before each test and then loads the expectations declared by the test's `@expectation` annotations.
+When `true`, the module resets Phiremock Server before each test: runtime expectations are removed, static expectations configured on the server are reloaded, scenario states are reset and stored request history is cleared. The expectations declared by the test's `@expectation` annotations are created after the reset. Annotation expectations are loaded before every Cest test whether this option is enabled or not.
 
 **Default:** `false`
 
 ### expectations_path
 
-Specifies the directory containing expectation JSON files. Relative paths are resolved from the Codeception project directory; absolute paths are used as-is.
+Specifies the directory containing the expectation JSON files referenced by `@expectation` annotations. Relative paths are resolved from the Codeception project directory; absolute paths are used as they are. A configured directory must already exist. The default directory is created when the module is initialized.
 
 **Default:** the Codeception data directory followed by `/phiremock-expectations`, normally `tests/_data/phiremock-expectations`.
 
 ### secure
 
-When `true`, the module connects to Phiremock Server through HTTPS instead of HTTP.
+When `true`, the module connects to Phiremock Server through HTTPS instead of HTTP. The bundled default HTTP client does not verify TLS certificates, which is convenient for the self-signed certificates commonly used in tests. Supply a custom client through `client_factory` with certificate verification enabled when validation is required.
 
 **Default:** `false`
 
 ### client_factory
 
-Specifies the fully qualified class name of a factory that provides the PSR-18 client used by Phiremock Client. The class must extend `Mcustiel\Phiremock\Client\Factory`.
+Specifies the fully qualified class name of a factory that provides the PSR-18 client used by Phiremock Client. The class must extend `Mcustiel\Phiremock\Client\Factory` and be autoloadable by the project's Composer autoloader. The module creates the client with the factory's `createDefault()` method and then calls `createPhiremockClient()` with the configured host, port and scheme. The value `default` selects the built-in Phiremock Client factory.
 
 **Default:** `default`
 
 ### extra_connections
 
-A map of additional Phiremock Server connections, keyed by connection name. Each connection inherits the module defaults and can override them. The name `default` is reserved for the main connection.
+A map of additional Phiremock Server connections, keyed by connection name. Each entry is merged with the built-in defaults, not with the top-level module configuration, so set every option that must differ explicitly. Each connection has its own `host`, `port`, `secure`, `client_factory`, `expectations_path` and `reset_before_each_test` settings, its own Phiremock Client and its own request history.
+
+The name `default` is reserved for the main connection. Configuring an extra connection with that name raises a `ModuleException`.
 
 ```yaml
 modules:
@@ -126,7 +162,9 @@ $I->takeConnection('default')->haveACleanSetupInRemoteService();
 
 ### Overwriting the factory class
 
-The default factory uses Guzzle HTTP Client 8. To supply a different PSR-18 client, extend `Mcustiel\Phiremock\Client\Factory` and override `createRemoteConnection()`:
+The default factory uses Guzzle HTTP Client 8 as the PSR-18 client. Phiremock Client's bundled adapter disables TLS certificate verification and uses a 30-second request timeout and a 10-second connection timeout.
+
+To supply a different PSR-18 client, extend `Mcustiel\Phiremock\Client\Factory` and override `createRemoteConnection()`:
 
 ```php
 <?php
@@ -143,7 +181,7 @@ class FactoryWithCustomClient extends Factory
     {
         return new GuzzleClient([
             'http_errors'     => false,
-            'allow_redirects' => false,
+            'verify'          => true,
             'timeout'         => 30,
             'connect_timeout' => 10,
         ]);
@@ -151,11 +189,20 @@ class FactoryWithCustomClient extends Factory
 }
 ```
 
-Set `client_factory` to this class name in the module configuration. The `http_errors` option must be `false` so that Phiremock Client can inspect error responses instead of Guzzle throwing first. A custom PSR-18 client must also return `4xx` and `5xx` responses instead of throwing its own exceptions.
+Set `client_factory` to this class name in the module configuration:
+
+```yaml
+modules:
+    enabled:
+        - Phiremock:
+            client_factory: \My\Namespace\FactoryWithCustomClient
+```
+
+The `http_errors` option must be `false` so that Phiremock Client can inspect error responses instead of Guzzle throwing an exception first. A custom PSR-18 client must also return `4xx` and `5xx` responses instead of throwing its own exceptions. When `secure` is enabled and the server uses a self-signed certificate, a custom client that verifies certificates must trust that certificate as a CA, or certificate verification must be disabled for that connection.
 
 ## Usage
 
-The module adds the following methods to the Codeception actor.
+The module adds the following methods to the Codeception actor. Methods use the main connection unless they are called on a connection returned by `takeConnection()`.
 
 ### expectARequestToRemoteServiceWithAResponse
 
@@ -163,6 +210,11 @@ Configures an expectation in Phiremock Server:
 
 ```php
 <?php
+
+use Mcustiel\Phiremock\Client\Phiremock;
+use Mcustiel\Phiremock\Client\Utils\A;
+use Mcustiel\Phiremock\Client\Utils\Is;
+use Mcustiel\Phiremock\Client\Utils\Respond;
 
 $I->expectARequestToRemoteServiceWithAResponse(
     Phiremock::on(
@@ -173,9 +225,13 @@ $I->expectARequestToRemoteServiceWithAResponse(
 );
 ```
 
+The examples below assume the same imports.
+
 ### haveACleanSetupInRemoteService
 
-Resets Phiremock Server: runtime expectations are removed, server-preconfigured expectations are restored, scenario states are reset and stored request history is cleared. Annotated expectations are loaded automatically by the module at the start of each test; calling this method inside a test removes them, so re-create or reload the expectations you need afterward.
+Resets Phiremock Server to its initial state: runtime expectations are removed, static expectations configured on the server are reloaded, scenario states are reset and stored request history is cleared.
+
+Annotation expectations are loaded automatically before each Cest test. Calling this method during a test removes them, so create or reload the expectations you need afterward.
 
 ```php
 <?php
@@ -195,7 +251,7 @@ $I->dontExpectRequestsInRemoteService();
 
 ### haveCleanScenariosInRemoteService
 
-Resets the state of all scenarios to their initial state.
+Resets the state of all scenarios to the initial state, `Scenario.START`.
 
 ```php
 <?php
@@ -205,7 +261,7 @@ $I->haveCleanScenariosInRemoteService();
 
 ### seeRemoteServiceReceived
 
-Verifies that Phiremock Server received a matching request a given number of times. The request does not need to have a configured expectation.
+Verifies that Phiremock Server received matching requests exactly the given number of times. The request does not need to have a configured expectation. Phiremock API requests are not counted. The method raises an `Exception` when the count differs.
 
 ```php
 <?php
@@ -213,20 +269,29 @@ Verifies that Phiremock Server received a matching request a given number of tim
 $I->seeRemoteServiceReceived(1, A::getRequest()->andUrl(Is::equalTo('/some/url')));
 ```
 
+### dontHaveLoggedRequestsToRemoteService
+
+Clears the stored request history and resets the request counter. Configured expectations and scenario states are preserved.
+
+```php
+<?php
+
+$I->dontHaveLoggedRequestsToRemoteService();
+```
+
 ### didNotReceiveRequestsInRemoteService
 
-Resets the request counter. This method is deprecated because its name sounds like an assertion; use `dontHaveLoggedRequestsToRemoteService()` instead.
+Deprecated alias of `dontHaveLoggedRequestsToRemoteService()`. Its name sounds like an assertion, so use the replacement in new tests.
 
 ```php
 <?php
 
 $I->didNotReceiveRequestsInRemoteService();
-$I->dontHaveLoggedRequestsToRemoteService();
 ```
 
 ### grabRequestsMadeToRemoteService
 
-Returns the requests received by Phiremock Server that match the supplied conditions:
+Returns the requests received by Phiremock Server that match the supplied conditions. Each entry is a `stdClass` object with `method`, `url`, `headers`, `cookies` and `body` properties. Phiremock API requests are excluded.
 
 ```php
 <?php
@@ -268,7 +333,7 @@ $I->setScenarioState('scenarioName', 'newScenarioState');
 
 ### takeConnection
 
-Returns a named Phiremock connection. The default connection is called `default`. An extra connection cannot take another connection.
+Returns a named Phiremock connection. The main connection is named `default`. Calling `takeConnection()` on an extra connection raises a `ModuleException`; an unknown connection name raises an `InvalidArgumentException`.
 
 ```php
 <?php
@@ -295,7 +360,7 @@ public function testTimeout(AcceptanceTester $I)
 }
 ```
 
-The module loads the file `get_client_timeout.json` before the test. Annotation expectations are loaded for the default connection. Subdirectories are supported:
+The module loads the file `get_client_timeout.json` before the test and registers it through Phiremock Client. The file uses the [Phiremock expectation JSON format](https://github.com/mcustiel/phiremock-common#expectation-formats). Annotation expectations are loaded only for the default connection and only in Cest tests. Subdirectories are supported:
 
 ```php
 <?php
@@ -305,43 +370,75 @@ The module loads the file `get_client_timeout.json` before the test. Annotation 
  */
 ```
 
-These annotation formats are accepted:
+Repeat the annotation to load more than one expectation file:
+
+```php
+<?php
+
+/**
+ * @expectation("test_first_get")
+ * @expectation("test_second_get")
+ */
+```
+
+The following annotation formats are accepted:
 
 ```text
 @expectation get_client_timeout
 @expectation get_client_timeout.json
-@expectation(get_client_timeout.json)
+@expectation "get_client_timeout"
+@expectation "get_client_timeout.json"
 @expectation(get_client_timeout)
+@expectation(get_client_timeout.json)
 @expectation("get_client_timeout")
 ```
 
-File name stems may contain letters, digits, underscores and `/` subdirectory separators; the `.json` extension is optional in annotations. Missing files or unparseable annotations are reported in Codeception debug output and cause annotation loading to be skipped without failing the test.
+File name stems may contain letters, digits, underscores, hyphens, dots and `/` subdirectory separators; the `.json` extension is optional. Paths containing `..` are rejected.
+
+An unparseable annotation or a missing expectation file throws `Codeception\Exception\ParseException` while the test is prepared, so the test fails instead of running without its expected mocks.
 
 ## Error handling
 
-Phiremock Client transport failures surface as `Psr\Http\Client\ClientExceptionInterface`. Unexpected Phiremock Server responses and malformed JSON raise `RuntimeException`. Invalid configuration values, such as an unknown client factory class or an invalid host or port, raise Codeception `ConfigurationException` or `InvalidArgumentException` during module setup.
+Phiremock Client transport failures are reported as `Psr\Http\Client\ClientExceptionInterface`. Unexpected Phiremock Server responses and malformed JSON raise `RuntimeException`.
 
-## Appendix
+Invalid configuration raises `Codeception\Exception\ConfigurationException` during module setup. Examples are a `client_factory` class that does not extend `Mcustiel\Phiremock\Client\Factory` and an `expectations_path` directory that does not exist. Invalid host or port values raise `InvalidArgumentException`.
 
-### See also
+`takeConnection()` raises `InvalidArgumentException` for an unknown connection name and `Codeception\Exception\ModuleException` when it is called on an extra connection. The configuration also raises a `ModuleException` when an extra connection uses the reserved name `default`. `seeRemoteServiceReceived()` raises an `Exception` when the received request count differs. A malformed or missing `@expectation` annotation raises `Codeception\Exception\ParseException` and fails the test.
 
-* Phiremock Server: https://github.com/mcustiel/phiremock-server
-* Phiremock Client: https://github.com/mcustiel/phiremock-client
-* Phiremock Common: https://github.com/mcustiel/phiremock-common
-* Phiremock Codeception Extension: https://github.com/mcustiel/phiremock-codeception-extension
-* Examples in tests: https://github.com/mcustiel/phiremock-codeception-module/tree/master/tests/acceptance
+## Development
 
-### Development
-
-Install dependencies and run the full suite:
+Clone the repository and install the dependencies:
 
 ```bash
 composer install
+```
+
+Run all suites:
+
+```bash
 ./run-tests.sh
 ```
 
-`run-tests.sh` runs the HTTP suite and then the HTTPS configuration through the configured extension. Before running it, create `tests/_data/certificate-cert.pem` and `tests/_data/certificate-key.key` for the HTTPS instance; the script does not generate them. These certificates are ignored by Git.
+`run-tests.sh` generates `tests/_data/certificate-cert.pem` and `tests/_data/certificate-key.key` with `tests/generate-certificate.sh` when either file is missing, then runs `./vendor/bin/codecept run`. The extension configured in `codeception.yml` starts an HTTP instance on port `18080` and an HTTPS instance on port `18081` for the acceptance suite. The extension is scoped to the acceptance suite, so unit tests run without starting Phiremock Server.
 
-### License
+Continuous integration runs the tests on PHP 8.3, 8.4, 8.5 and 8.6 and checks the coding standard with PHP-CS-Fixer. The project follows the coding standard configured in `.php-cs-fixer.dist.php`. If you have PHP-CS-Fixer installed, run:
 
-Phiremock Codeception Module is licensed under the GNU General Public License v3.0 or later. See [LICENSE](LICENSE).
+```bash
+php-cs-fixer fix
+```
+
+## See also
+
+* [Phiremock Server](https://github.com/mcustiel/phiremock-server) - the HTTP mocking server used by the module.
+* [Phiremock Client](https://github.com/mcustiel/phiremock-client) - the PHP client that the module exposes.
+* [Phiremock Common](https://github.com/mcustiel/phiremock-common) - shared expectation model and JSON converters.
+* [Phiremock Codeception Extension](https://github.com/mcustiel/phiremock-codeception-extension) - starts and stops Phiremock Server for Codeception suites.
+* [Examples in tests](https://github.com/mcustiel/phiremock-codeception-module/tree/master/tests/acceptance) - usage examples in this repository's acceptance suite.
+
+## Contributing
+
+Pull requests are welcome. Please run the tests and the coding standard fixer before submitting a change, and update this documentation when you change the public behavior.
+
+## License
+
+Phiremock Codeception Module is released under the GPL-3.0-or-later license. See [LICENSE](LICENSE) for the full text.
