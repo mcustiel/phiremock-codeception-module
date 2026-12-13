@@ -154,17 +154,20 @@ class BasicTestCest
     /**
      * @param AcceptanceTester $I
      *
-     * @expectation test_first_get
-     * @expectation test_first_get.json
-     * @expectation(test_first_get.json)
-     * @expectation(test_first_get)
-     * @expectation("test_first_get")
+     * @expectation annotation_format_1
+     * @expectation annotation_format_2.json
+     * @expectation(annotation_format_3.json)
+     * @expectation(annotation_format_4)
+     * @expectation("annotation_format_5")
      */
     public function testAnnotationFormats(AcceptanceTester $I)
     {
-        $responseBody = (string) $this->guzzle->get('/expectation/1')->getBody();
+        for ($format = 1; $format <= 5; ++$format) {
+            $response = $this->guzzle->get('/annotation-format/' . $format);
 
-        $I->assertSame('response', $responseBody);
+            $I->assertSame(200, $response->getStatusCode());
+            $I->assertSame('annotation format ' . $format, (string) $response->getBody());
+        }
     }
 
     private function executeBaseTest(AcceptanceTester $I, \Codeception\Module\Phiremock $module): void
