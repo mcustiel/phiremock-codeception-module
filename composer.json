@@ -39,7 +39,7 @@
         "codeception/lib-asserts": "^3.0"
     },
     "require-dev" : {
-        "mcustiel/phiremock-codeception-extension": "^4.0",
+        "mcustiel/phiremock-codeception-extension": "^5.0",
         "mcustiel/phiremock-server": "^3.0",
         "guzzlehttp/guzzle" : "^8.0",
         "codeception/module-asserts": "^3.0"
