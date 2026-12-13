@@ -295,7 +295,7 @@ public function testTimeout(AcceptanceTester $I)
 }
 ```
 
-The module loads the file `get_client_timeout.json` before the test. Subdirectories are supported:
+The module loads the file `get_client_timeout.json` before the test. Annotation expectations are loaded for the default connection. Subdirectories are supported:
 
 ```php
 <?php
