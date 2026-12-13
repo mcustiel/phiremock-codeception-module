@@ -24,11 +24,7 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
       - name: Generate test certificate
-        run: >
-          openssl req -x509 -newkey rsa:2048 -nodes
-          -keyout tests/_data/certificate-key.key
-          -out tests/_data/certificate-cert.pem
-          -days 1 -subj "/CN=localhost"
+        run: ./tests/generate-certificate.sh
       - name: Codeception
         run: php vendor/bin/codecept run
 
