@@ -135,8 +135,8 @@ class BasicTestCest
         $secondResponse = (string) $this->guzzle->get('/expectation/2')->getBody();
         $requests = $I->grabRequestsMadeToRemoteService($requestBuilder);
         $I->assertCount(2, $requests);
-        $I->assertEquals('response', $firstResponse);
-        $I->assertEquals(['id' => 'id'], json_decode($secondResponse, true));
+        $I->assertSame('response', $firstResponse);
+        $I->assertSame(['id' => 'id'], json_decode($secondResponse, true));
     }
 
     /**
