@@ -175,7 +175,7 @@ $I->expectARequestToRemoteServiceWithAResponse(
 
 ### haveACleanSetupInRemoteService
 
-Resets Phiremock Server: all expectations, scenario states and the request counter are cleared. Annotated expectations are loaded automatically by the module at the start of each test; calling this method inside a test also removes them, so re-create or reload the expectations you need afterward.
+Resets Phiremock Server: runtime expectations are removed, server-preconfigured expectations are restored, scenario states are reset and stored request history is cleared. Annotated expectations are loaded automatically by the module at the start of each test; calling this method inside a test removes them, so re-create or reload the expectations you need afterward.
 
 ```php
 <?php
