@@ -12,5 +12,6 @@ openssl req -x509 \
     -nodes \
     -days 1 \
     -subj "/CN=localhost" \
+    -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" \
     -keyout "${data_dir}/certificate-key.key" \
     -out "${data_dir}/certificate-cert.pem"
