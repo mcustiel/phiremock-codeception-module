@@ -162,6 +162,9 @@ class BasicTestCest
      */
     public function testAnnotationFormats(AcceptanceTester $I)
     {
+        $responseBody = (string) $this->guzzle->get('/expectation/1')->getBody();
+
+        $I->assertSame('response', $responseBody);
     }
 
     private function executeBaseTest(AcceptanceTester $I, \Codeception\Module\Phiremock $module): void
