@@ -1,5 +1,6 @@
 <?php
 
+use Codeception\Configuration;
 use Codeception\Exception\ConfigurationException;
 use Mcustiel\Phiremock\Codeception\Util\DirectoryPath;
 
@@ -7,25 +8,57 @@ class DirectoryPathCest
 {
     public function testWindowsFullPath(UnitTester $I): void
     {
-        try {
-            DirectoryPath::createAbsoluteOrRelativeToCodeceptionDir('C:\\PotatoPhiremock');
-        } catch (ConfigurationException $e) {
-            $I->assertSame(
-                'Could not find the configured expectations path: C:\\PotatoPhiremock',
-                $e->getMessage()
-            );
-        }
+        $path = 'C:\\phiremock-directory-path-' . $this->uniqueSuffix();
+
+        $I->expectThrowable(
+            new ConfigurationException('Could not find the configured expectations path: ' . $path),
+            function () use ($path): void {
+                DirectoryPath::createAbsoluteOrRelativeToCodeceptionDir($path);
+            }
+        );
     }
 
     public function testLinuxFullPath(UnitTester $I): void
     {
+        $path = sys_get_temp_dir() . '/phiremock-directory-path-' . $this->uniqueSuffix();
+
+        $I->expectThrowable(
+            new ConfigurationException('Could not find the configured expectations path: ' . $path),
+            function () use ($path): void {
+                DirectoryPath::createAbsoluteOrRelativeToCodeceptionDir($path);
+            }
+        );
+    }
+
+    public function testRelativePathIsResolvedFromProjectDirectory(UnitTester $I): void
+    {
+        $relativePath = 'tests/_output/phiremock-directory-path-' . $this->uniqueSuffix();
+        $absolutePath = Configuration::projectDir() . $relativePath;
+        $I->assertTrue(mkdir($absolutePath));
+
         try {
-            DirectoryPath::createAbsoluteOrRelativeToCodeceptionDir('/home/phiremock/potato');
-        } catch (ConfigurationException $e) {
-            $I->assertSame(
-                'Could not find the configured expectations path: /home/phiremock/potato',
-                $e->getMessage()
-            );
+            $directoryPath = DirectoryPath::createAbsoluteOrRelativeToCodeceptionDir($relativePath);
+
+            $I->assertSame($absolutePath, $directoryPath->asString());
+        } finally {
+            rmdir($absolutePath);
+        }
+    }
+
+    public function testCreateAndGetInstanceCreatesMissingDirectory(UnitTester $I): void
+    {
+        $path = sys_get_temp_dir() . '/phiremock-directory-path-' . $this->uniqueSuffix();
+        $I->assertFalse(is_dir($path));
+
+        try {
+            $directoryPath = DirectoryPath::createAndGetInstance($path);
+
+            $I->assertSame($path, $directoryPath->asString());
+            $I->assertTrue(is_dir($path));
+        } finally {
+            if (is_dir($path)) {
+                rmdir($path);
+            }
         }
     }
 
@@ -51,5 +84,10 @@ class DirectoryPathCest
                 $e->getMessage()
             );
         }
+    }
+  
+    private function uniqueSuffix(): string
+    {
+        return bin2hex(random_bytes(8));
     }
 }
