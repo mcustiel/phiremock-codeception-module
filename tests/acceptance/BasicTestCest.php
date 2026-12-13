@@ -131,10 +131,12 @@ class BasicTestCest
     public function testMultipleAnnotationsAreLoaded(AcceptanceTester $I)
     {
         $requestBuilder = A::getRequest()->andUrl(Is::matching('/\\/expectation\\/\\d+/'));
-        $this->guzzle->get('/expectation/1');
-        $this->guzzle->get('/expectation/2');
+        $firstResponse = (string) $this->guzzle->get('/expectation/1')->getBody();
+        $secondResponse = (string) $this->guzzle->get('/expectation/2')->getBody();
         $requests = $I->grabRequestsMadeToRemoteService($requestBuilder);
         $I->assertCount(2, $requests);
+        $I->assertSame('response', $firstResponse);
+        $I->assertSame(['id' => 'id'], json_decode($secondResponse, true));
     }
 
     /**
@@ -154,14 +156,20 @@ class BasicTestCest
     /**
      * @param AcceptanceTester $I
      *
-     * @expectation test_first_get
-     * @expectation test_first_get.json
-     * @expectation(test_first_get.json)
-     * @expectation(test_first_get)
-     * @expectation("test_first_get")
+     * @expectation annotation_format_1
+     * @expectation annotation_format_2.json
+     * @expectation(annotation_format_3.json)
+     * @expectation(annotation_format_4)
+     * @expectation("annotation_format_5")
      */
     public function testAnnotationFormats(AcceptanceTester $I)
     {
+        for ($format = 1; $format <= 5; ++$format) {
+            $response = $this->guzzle->get('/annotation-format/' . $format);
+
+            $I->assertSame(200, $response->getStatusCode());
+            $I->assertSame('annotation format ' . $format, (string) $response->getBody());
+        }
     }
 
     private function executeBaseTest(AcceptanceTester $I, \Codeception\Module\Phiremock $module): void

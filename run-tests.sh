@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
 
-./vendor/bin/codecept run && \
-./vendor/bin/codecept -c codeception.secure.yml run --env https
+set -e
+
+if [ ! -f tests/_data/certificate-cert.pem ] || [ ! -f tests/_data/certificate-key.key ]; then
+    ./tests/generate-certificate.sh
+fi
+
+./vendor/bin/codecept run
