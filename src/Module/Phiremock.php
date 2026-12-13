@@ -3,7 +3,7 @@
  * This file is part of phiremock-codeception-module.
  *
  * phiremock-codeception-module is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Lesser General Public License as published by
+ * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
@@ -73,9 +73,9 @@ class Phiremock extends CodeceptionModule
         $this->moduleConfig = new Config($this->config, $this->createDebugMethod());
 
         $this->phiremock = $this->moduleConfig->getClientFactory()->createPhiremockClient(
-            $this->moduleConfig->getHost(),
-            $this->moduleConfig->getPort(),
-            new Scheme($this->moduleConfig->isSecure() ? Scheme::HTTPS: Scheme::HTTP)
+            $this->moduleConfig->getHost()->asString(),
+            $this->moduleConfig->getPort()->asInt(),
+            $this->moduleConfig->isSecure() ? Scheme::HTTPS : Scheme::HTTP
         );
         $this->expectationsParser = new ExpectationAnnotationParser(
             $this->moduleConfig->getExpectationsPath()
@@ -83,11 +83,16 @@ class Phiremock extends CodeceptionModule
         $this->extraConfigsBeforeSuite($settings);
     }
 
-    /** @throws ClientExceptionInterface */
+    /**
+     * @throws ClientExceptionInterface
+     * @throws ParseException
+     */
     public function _before(TestInterface $test)
     {
         $this->resetBeforeTestsIfConfigured();
-        $this->loadExpectations($test);
+        if (!$this->isExtraConfig) {
+            $this->loadExpectations($test);
+        }
         parent::_before($test);
         $this->extraConfigsBefore($test);
     }
@@ -219,20 +224,19 @@ class Phiremock extends CodeceptionModule
         }
     }
 
-    /** @throws ClientExceptionInterface */
+    /**
+     * @throws ClientExceptionInterface
+     * @throws ParseException
+     */
     private function loadExpectations(TestInterface $test): void
     {
-        try {
-            $expectations = $this->expectationsParser->getExpectations($test);
-            if (!empty($expectations)) {
-                foreach ($expectations as $expectation) {
-                    $this->phiremock->createExpectationFromJson(
-                        file_get_contents($expectation)
-                    );
-                }
+        $expectations = $this->expectationsParser->getExpectations($test);
+        if (!empty($expectations)) {
+            foreach ($expectations as $expectation) {
+                $this->phiremock->createExpectationFromJson(
+                    file_get_contents($expectation)
+                );
             }
-        } catch (ParseException $exception) {
-            $this->debug('Error parsing expectation annotations: ' . $exception->getMessage());
         }
     }
 
