@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "url": {
+      "isEqualTo": "/annotation-format/5"
+    }
+  },
+  "response": {
+    "statusCode": 200,
+    "body": "annotation format 5",
+    "headers": {
+      "Content-Type": "application/json"
+    }
+  }
+}

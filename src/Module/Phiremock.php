@@ -73,9 +73,9 @@ class Phiremock extends CodeceptionModule
         $this->moduleConfig = new Config($this->config, $this->createDebugMethod());
 
         $this->phiremock = $this->moduleConfig->getClientFactory()->createPhiremockClient(
-            $this->moduleConfig->getHost(),
-            $this->moduleConfig->getPort(),
-            new Scheme($this->moduleConfig->isSecure() ? Scheme::HTTPS: Scheme::HTTP)
+            $this->moduleConfig->getHost()->asString(),
+            $this->moduleConfig->getPort()->asInt(),
+            $this->moduleConfig->isSecure() ? Scheme::HTTPS : Scheme::HTTP
         );
         $this->expectationsParser = new ExpectationAnnotationParser(
             $this->moduleConfig->getExpectationsPath()
