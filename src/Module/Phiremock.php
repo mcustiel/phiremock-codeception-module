@@ -3,7 +3,7 @@
  * This file is part of phiremock-codeception-module.
  *
  * phiremock-codeception-module is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Lesser General Public License as published by
+ * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
@@ -73,9 +73,9 @@ class Phiremock extends CodeceptionModule
         $this->moduleConfig = new Config($this->config, $this->createDebugMethod());
 
         $this->phiremock = $this->moduleConfig->getClientFactory()->createPhiremockClient(
-            $this->moduleConfig->getHost(),
-            $this->moduleConfig->getPort(),
-            new Scheme($this->moduleConfig->isSecure() ? Scheme::HTTPS: Scheme::HTTP)
+            $this->moduleConfig->getHost()->asString(),
+            $this->moduleConfig->getPort()->asInt(),
+            $this->moduleConfig->isSecure() ? Scheme::HTTPS : Scheme::HTTP
         );
         $this->expectationsParser = new ExpectationAnnotationParser(
             $this->moduleConfig->getExpectationsPath()

@@ -17,10 +17,12 @@ extensions:
             listen: 0.0.0.0:18080
             wait_until_ready: true
             debug: true
+            suites: [acceptance]
             extra_instances:
               -
                 listen: 127.0.0.1:18081
                 debug: true
+                suites: [acceptance]
                 certificate: tests/_data/certificate-cert.pem
                 certificate_key:  tests/_data/certificate-key.key
                 logs_path: tests/_output/phiremock.secure.log
