@@ -26,13 +26,13 @@ class BasicTestCest
                 'http_errors' => false
             ]
         );
-//         $this->guzzleSecure = new Client(
-//             [
-//                 'base_uri'    => 'https://localhost:18081',
-//                 'http_errors' => false,
-//                 'verify'      => false,
-//             ]
-//         );
+        //         $this->guzzleSecure = new Client(
+        //             [
+        //                 'base_uri'    => 'https://localhost:18081',
+        //                 'http_errors' => false,
+        //                 'verify'      => false,
+        //             ]
+        //         );
     }
 
     public function severalExceptatationsInOneTest(AcceptanceTester $I)
