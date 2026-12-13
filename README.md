@@ -340,7 +340,7 @@ composer install
 ./run-tests.sh
 ```
 
-`run-tests.sh` generates test certificates under `tests/_data` when they are missing and starts the HTTP and HTTPS Phiremock instances through the configured extension. The certificates are ignored by Git.
+`run-tests.sh` runs the HTTP suite and then the HTTPS configuration through the configured extension. Before running it, create `tests/_data/certificate-cert.pem` and `tests/_data/certificate-key.key` for the HTTPS instance; the script does not generate them. These certificates are ignored by Git.
 
 ### License
 
