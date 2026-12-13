@@ -55,10 +55,21 @@ class DirectoryPath
     /** @throws ConfigurationException */
     public static function createAbsoluteOrRelativeToCodeceptionDir(string $path): self
     {
-        if (preg_match('~^(?:[a-z]:\\\|/)~i', $path) === 1) {
+        if (self::isAbsolutePath($path)) {
             return new self($path);
         }
         return new self(Configuration::projectDir() . $path);
+    }
+
+    private static function isAbsolutePath(string $path): bool
+    {
+        if (codecept_is_path_absolute($path)) {
+            return true;
+        }
+
+        // Codeception's helper only recognizes paths absolute for the current host.
+        // Recognize Windows drive and UNC paths regardless of the host running the tests.
+        return preg_match('~^(?:[a-z]:[\\\\/]|[\\\\/]{2})~i', $path) === 1;
     }
 
     /** @throws ConfigurationException */
