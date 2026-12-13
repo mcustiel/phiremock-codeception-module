@@ -66,7 +66,7 @@ class ListExpectationsCest
                 $expectations,
                 static function (Expectation $expectation) use ($url): bool {
                     return $expectation->getRequest()->hasUrl()
-                        && $expectation->getRequest()->getUrl()->getValue()->asString() === $url;
+                        && $url === $expectation->getRequest()->getUrl()->getValue()->asString();
                 }
             )
         );
